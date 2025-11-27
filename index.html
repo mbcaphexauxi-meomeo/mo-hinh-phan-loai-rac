@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <title>Nhận diện rác – Teachable Machine</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@2.0.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: #f2f2f2;
+            padding: 20px;
+        }
+        #label-container {
+            font-size: 20px;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+        canvas {
+            margin-top: 20px;
+            border: 3px solid #333;
+            border-radius: 8px;
+        }
+        button {
+            padding: 10px 20px;
+            background: #1976d2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 18px;
+        }
+        button:hover {
+            background: #125ea7;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Nhận diện rác bằng mô hình AI</h1>
+    <button onclick="init()">Bắt đầu nhận diện</button>
+
+    <div id="webcam-container"></div>
+    <div id="label-container"></div>
+
+    <script type="text/javascript">
+        const URL = "https://teachablemachine.withgoogle.com/models/WObZ-nml9/";
+
+        let model, webcam, labelContainer, maxPredictions;
+
+        async function init() {
+            modelURL = URL + "model.json";
+            metadataURL = URL + "metadata.json";
+
+            // Load model
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+
+            // Setup webcam
+            const flip = true;
+            webcam = new tmImage.Webcam(300, 300, flip);
+            await webcam.setup();
+            await webcam.play();
+            window.requestAnimationFrame(loop);
+
+            document.getElementById("webcam-container").appendChild(webcam.canvas);
+
+            labelContainer = document.getElementById("label-container");
+        }
+
+        async function loop() {
+            webcam.update();
+            await predict();
+            window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+
+            let best = prediction[0];
+            prediction.forEach(p => {
+                if (p.probability > best.probability) best = p;
+            });
+
+            labelContainer.innerHTML =
+                Kết quả: <span style='color:green;'>${best.className}</span> (${(best.probability * 100).toFixed(1)}%);
+        }
+    </script>
+
+</body>
+</html>
